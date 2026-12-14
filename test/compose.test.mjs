@@ -123,6 +123,34 @@ test("compose.py reports a labels.json that is not valid JSON before creating ou
   }
 });
 
+test("compose.py checks both sides of every frame before touching out/", { skip: !python || !ffmpeg }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-compose-missing-frame-"));
+  try {
+    const png = spawnSync("python3", ["-c", "import sys; from PIL import Image; Image.new('RGB', (40, 30)).save(sys.stdout.buffer, 'PNG')"]);
+    assert.equal(png.status, 0, png.stderr.toString());
+    for (const side of ["l", "r"]) fs.writeFileSync(path.join(dir, side + "0000.png"), png.stdout);
+    fs.writeFileSync(path.join(dir, "labels.json"), JSON.stringify([{ i: 0, same: true }, { i: 1, same: true }]));
+    for (const side of ["l", "r"]) {
+      const missing = path.join(dir, side + "0001.png");
+      const result = spawnSync("python3", [script, dir, path.join(dir, "a.gif"), "A", "B", "step"], { encoding: "utf8" });
+      assert.equal(result.status, 2, result.stderr);
+      assert.equal(result.stderr.trim(), `compose.py: ${missing} not found (labels.json names frame 1)`);
+      assert.equal(result.stdout, "");
+      const out = path.join(dir, "out");
+      if (side === "l") {
+        assert.equal(fs.existsSync(out), false);
+        fs.mkdirSync(out);
+        fs.writeFileSync(path.join(out, "f0000.png"), "previous run");
+      } else {
+        assert.equal(fs.readFileSync(path.join(out, "f0000.png"), "utf8"), "previous run");
+      }
+      fs.writeFileSync(missing, png.stdout);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("compose.py reports a labels.json that is not valid UTF-8 in one line", { skip: !python || !ffmpeg }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-compose-badutf8-"));
   try {
