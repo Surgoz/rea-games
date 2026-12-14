@@ -29,6 +29,15 @@ with open(labels_path, encoding="utf-8") as f:
 if not labels:
     print(f"compose.py: {labels_path} has no frames", file=sys.stderr)
     sys.exit(2)
+# Check the entire input before clearing frames from a previous run.
+for label in labels:
+    i = label["i"]
+    for side in "lr":
+        frame = os.path.join(d, f"{side}{i:04d}.png")
+        if not os.path.isfile(frame):
+            print(f"compose.py: {frame} not found (labels.json names frame {i})", file=sys.stderr)
+            sys.exit(2)
+
 def font(sz, bold=False):
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
     # DejaVu where Linux keeps it, then where Windows keeps fonts installed for everyone or for one user, then Segoe UI
