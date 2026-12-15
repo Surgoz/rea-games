@@ -106,6 +106,7 @@ test("a failed .kept rename reports the actual stage and preserves the swap erro
         assert.match(err.message, /^EBUSY: file is locked/);
         assert.match(err.message, /old cases are back in place/);
         assert.match(err.message, /EPERM: rename denied/);
+        assert.match(err.message, /move it out before the next record, which may delete it/);
         const stage = t.list().find((name) => name.startsWith(".record-"));
         assert.ok(stage && err.message.includes(path.join(t.cd, stage)), err.message);
         assert.equal(t.read(path.join(stage, "a.json")), "new a");
